@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+/* ==========================================
+   网站全局样式 — 沉浸式电影体验
+   ========================================== */
+
+/* ---- CSS 自定义属性 ---- */
+:root {
+  --background: #0a0a0a;
+  --foreground: #f5f0eb;
+
+  /* 玻璃面板 */
+  --glass-bg: rgba(255, 255, 255, 0.04);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.12);
+
+  /* 动画时长 */
+  --transition-slow: 1.2s;
+  --transition-medium: 0.8s;
+  --transition-fast: 0.4s;
+
+  /* 层级系统 */
+  --z-particles: 0;
+  --z-content: 10;
+  --z-glass: 20;
+  --z-transition: 30;
+  --z-ui: 40;
+  --z-audio: 50;
+}
+
+/* ---- Tailwind 主题扩展 ---- */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-noto-serif);
+  --font-serif: var(--font-noto-serif);
+}
+
+/* ---- 基础重置 ---- */
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-noto-serif), "Noto Serif SC", serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Lenis 覆盖默认滚动行为 */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* 隐藏默认滚动条（Lenis 管理滚动） */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---- 玻璃面板工具类 ---- */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3),
+              inset 0 1px 0 var(--glass-highlight);
+}
+
+.glass-light {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+/* ---- 文字效果 ---- */
+.text-cinematic {
+  font-weight: 200;
+  letter-spacing: 0.15em;
+  line-height: 1.1;
+}
+
+.text-glow {
+  text-shadow: 0 0 40px rgba(255, 255, 255, 0.15),
+               0 0 80px rgba(255, 255, 255, 0.05);
+}
+
+/* ---- 动画 ---- */
+@keyframes breathe {
+  0%, 100% {
+    opacity: 0.4;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.1);
+  }
+  50% {
+    opacity: 0.8;
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.25);
+  }
+}
+
+@keyframes drift-up {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.6;
+  }
+  90% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translateY(-100vh) translateX(20px);
+    opacity: 0;
+  }
+}
+
+/* ---- 场景过渡层 ---- */
+.scene-transition {
+  pointer-events: none;
+  will-change: backdrop-filter;
+}
+
+/* ---- 内容可见性优化 ---- */
+.scene-container {
+  contain: layout style paint;
+}
+
+/* ---- 选中颜色 ---- */
+::selection {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
