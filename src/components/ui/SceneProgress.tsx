@@ -1,126 +1,95 @@
 /**
- * SceneProgress —— 顶部场景导航栏
+ * SceneProgress —— iOS 风格顶部导航条
  *
- * 固定在顶部的玻璃导航条：
- *   首 · 01 02 03 04 05 06 · 末
- * 点击可跳转任意页面（Hero → 场景 → Ending）。
+ * 纯视觉圆点指示器，无文字标签。
+ * 长条玻璃胶囊，强模糊 + 内发光。
  */
 
 "use client";
 
-import { useExperience, SCENE_HERO, SCENE_ENDING } from "@/components/experience/Experience";
+import { useExperience, SCENE_HERO } from "@/components/experience/Experience";
 
 interface SceneProgressProps {
   current: number;
-  total: number;
-  isEnding: boolean;
 }
 
-/** 导航项按钮 */
-function NavItem({
-  label,
-  isActive,
-  onClick,
-}: {
-  label: string;
-  isActive: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className="relative px-2.5 py-1 cursor-pointer select-none
-                 transition-all duration-500 group"
-    >
-      <span
-        className="text-xs font-[200] tracking-[0.15em] transition-colors duration-500"
-        style={{
-          color: isActive
-            ? "rgba(255,255,255,0.85)"
-            : "rgba(255,255,255,0.25)",
-        }}
-      >
-        {label}
-      </span>
+/** 总共 7 个点位：首 · · · · · · */
+const TOTAL_DOTS = 7; // hero + 6 scenes
 
-      {/* 活跃指示线 */}
-      <span
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 h-px
-                   transition-all duration-500 rounded-full"
-        style={{
-          width: isActive ? "60%" : "0%",
-          backgroundColor: "rgba(255,255,255,0.35)",
-        }}
-      />
-
-      {/* Hover 微光 */}
-      <span
-        className="absolute inset-0 rounded-full transition-opacity duration-300
-                   opacity-0 group-hover:opacity-100"
-        style={{ background: "rgba(255,255,255,0.04)" }}
-      />
-    </button>
-  );
-}
-
-/** 分隔点 */
-function Separator() {
-  return (
-    <span
-      className="text-xs select-none"
-      style={{ color: "rgba(255,255,255,0.1)" }}
-    >
-      ·
-    </span>
-  );
-}
-
-export function SceneProgress({ current, total, isEnding: _isEnding }: SceneProgressProps) {
+export function SceneProgress({ current }: SceneProgressProps) {
   const { goToScene, isTransitioning } = useExperience();
 
-  const handleClick = (sceneNum: number) => {
+  // current → dot index (0=hero, 1~6=scene, 7=ending)
+  const activeDot = current;
+
+  const handleClick = (dotIndex: number) => {
     if (isTransitioning) return;
-    if (sceneNum === current) return;
-    goToScene(sceneNum);
+    if (dotIndex === activeDot) return;
+    goToScene(dotIndex);
   };
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 flex justify-center pointer-events-none">
       <div
-        className="glass flex items-center gap-0.5 px-3 py-2 mt-4 rounded-full pointer-events-auto"
+        className="flex items-center gap-2.5 px-7 py-3 mt-5 rounded-full pointer-events-auto select-none"
         style={{
-          backdropFilter: "blur(16px) saturate(180%)",
-          WebkitBackdropFilter: "blur(16px) saturate(180%)",
+          // iOS 风格多层玻璃
+          background:
+            "linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 100%)",
+          backdropFilter: "blur(24px) saturate(200%)",
+          WebkitBackdropFilter: "blur(24px) saturate(200%)",
+          // 边框：外层微弱光晕 + 内层细线
+          boxShadow:
+            "0 2px 24px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.12), inset 0 -1px 0 rgba(0,0,0,0.1)",
+          border: "1px solid rgba(255,255,255,0.08)",
         }}
       >
-        {/* 首页 — Hero */}
-        <NavItem
-          label="首"
-          isActive={current === SCENE_HERO}
-          onClick={() => handleClick(SCENE_HERO)}
-        />
-        <Separator />
+        {Array.from({ length: TOTAL_DOTS }, (_, i) => {
+          const isActive = i === activeDot;
+          const isPassed = i < activeDot;
 
-        {/* 场景 01~06 */}
-        {Array.from({ length: total }, (_, i) => {
-          const sceneNum = i + 1;
           return (
-            <NavItem
+            <button
               key={i}
-              label={String(sceneNum).padStart(2, "0")}
-              isActive={sceneNum === current}
-              onClick={() => handleClick(sceneNum)}
-            />
+              onClick={() => handleClick(i)}
+              className="relative flex items-center justify-center cursor-pointer
+                         transition-all duration-500 ease-out"
+              style={{
+                width: 24,
+                height: 24,
+              }}
+              aria-label={`跳转到第 ${i} 页`}
+            >
+              {/* 圆点 */}
+              <span
+                className="block rounded-full transition-all duration-500 ease-out"
+                style={{
+                  width: isActive ? 8 : 4,
+                  height: isActive ? 8 : 4,
+                  backgroundColor: isActive
+                    ? "rgba(255,255,255,0.9)"
+                    : isPassed
+                      ? "rgba(255,255,255,0.3)"
+                      : "rgba(255,255,255,0.12)",
+                  boxShadow: isActive
+                    ? "0 0 10px rgba(255,255,255,0.4), 0 0 20px rgba(255,255,255,0.15)"
+                    : "none",
+                }}
+              />
+
+              {/* 活跃光环 */}
+              {isActive && (
+                <span
+                  className="absolute inset-0 rounded-full"
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%)",
+                  }}
+                />
+              )}
+            </button>
           );
         })}
-
-        <Separator />
-        {/* 末页 — Ending */}
-        <NavItem
-          label="末"
-          isActive={current === SCENE_ENDING}
-          onClick={() => handleClick(SCENE_ENDING)}
-        />
       </div>
     </nav>
   );

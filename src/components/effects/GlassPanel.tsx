@@ -15,8 +15,6 @@ import type { GlassPanelPosition } from "@/types/config";
 interface GlassPanelProps {
   text: string;
   position: GlassPanelPosition;
-  /** 当前场景滚动进度 */
-  progress: number;
   /** 是否已进入视口 */
   isVisible: boolean;
 }
@@ -42,7 +40,6 @@ const entryDirection: Record<GlassPanelPosition, { x: number; y: number }> = {
 export function GlassPanel({
   text,
   position,
-  progress: _progress,
   isVisible,
 }: GlassPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);

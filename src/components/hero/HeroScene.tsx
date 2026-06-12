@@ -1,25 +1,49 @@
 /**
- * HeroScene —— 全屏 Hero（点击式切换版本）
+ * HeroScene —— 全屏 Hero
  *
- * 与滚动版 HeroSection 的区别：
- * - ENTER 按钮触发场景切换而非滚动
- * - 无需 Lenis 依赖
+ * - 点击 ENTER 或按 Enter 键 → 进入场景浏览
+ * - 已登录用户上滑滚轮 → 打开用户画像
  */
 
 "use client";
 
+import { useEffect, useRef } from "react";
 import { HeroBackground } from "./HeroBackground";
 import { HeroTitle } from "./HeroTitle";
+import { Clock } from "./Clock";
 import { EnterButton } from "./EnterButton";
 import { SITE_CONFIG } from "@/config";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 interface HeroSceneProps {
   onEnter: () => void;
+  onSwipeUp?: () => void;
 }
 
-export function HeroScene({ onEnter }: HeroSceneProps) {
+export function HeroScene({ onEnter, onSwipeUp }: HeroSceneProps) {
+  const { isLoggedIn } = useAuth();
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // 上滑手势 → 用户画像（仅已登录）
+  useEffect(() => {
+    if (!onSwipeUp || !isLoggedIn) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const handler = (e: WheelEvent) => {
+      if (e.deltaY < -50) {
+        e.preventDefault();
+        onSwipeUp();
+      }
+    };
+    el.addEventListener("wheel", handler, { passive: false });
+    return () => el.removeEventListener("wheel", handler);
+  }, [onSwipeUp, isLoggedIn]);
+
   return (
-    <div className="absolute inset-0 w-full h-full overflow-hidden">
+    <div
+      ref={containerRef}
+      className="absolute inset-0 w-full h-full overflow-hidden"
+    >
       {/* 背景层 */}
       <HeroBackground />
 
@@ -33,6 +57,9 @@ export function HeroScene({ onEnter }: HeroSceneProps) {
           className="flex flex-col items-center pointer-events-auto"
           style={{ marginTop: "-5vh" }}
         >
+          {/* 实时时钟（仅登录后可见，置顶） */}
+          <Clock />
+
           <HeroTitle
             title={SITE_CONFIG.title}
             subtitle={SITE_CONFIG.subtitle}

@@ -13,6 +13,7 @@
 import { useRef, useEffect } from "react";
 import { gsap } from "@/lib/gsap";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { btnBaseStyle } from "@/lib/glassStyle";
 
 interface EnterButtonProps {
   onClick: () => void;
@@ -61,7 +62,7 @@ export function EnterButton({ onClick }: EnterButtonProps) {
     if (!buttonRef.current) return;
     gsap.to(buttonRef.current, {
       scale: 1.06,
-      backgroundColor: "rgba(255,255,255,0.12)",
+      opacity: 1,
       boxShadow:
         "0 0 30px rgba(255,255,255,0.25), 0 0 60px rgba(255,255,255,0.1)",
       duration: 0.4,
@@ -73,9 +74,8 @@ export function EnterButton({ onClick }: EnterButtonProps) {
     if (!buttonRef.current) return;
     gsap.to(buttonRef.current, {
       scale: 1,
-      backgroundColor: "rgba(255,255,255,0.04)",
-      boxShadow:
-        "0 0 20px rgba(255,255,255,0.2), 0 0 40px rgba(255,255,255,0.08)",
+      opacity: 0.8,
+      boxShadow: btnBaseStyle.boxShadow,
       duration: 0.4,
       ease: "power2.out",
     });
@@ -87,18 +87,19 @@ export function EnterButton({ onClick }: EnterButtonProps) {
       onClick={onClick}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="glass relative px-10 py-3 rounded-full cursor-pointer select-none
-                 transition-colors duration-300"
+      className="relative px-10 py-3 rounded-full cursor-pointer select-none
+                 transition-all duration-300"
       style={{
+        ...btnBaseStyle,
         opacity: 0,
         fontFamily: "inherit",
         fontWeight: 200,
         letterSpacing: "0.25em",
-        fontSize: "0.85rem",
+        fontSize: "1rem",
         color: "rgba(255,255,255,0.8)",
       }}
     >
-      ENTER
+      进入
     </button>
   );
 }

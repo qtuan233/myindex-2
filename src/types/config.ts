@@ -103,8 +103,83 @@ export interface SiteConfig {
   subtitle: string;
   /** 联系方式 */
   contact: ContactConfig;
-  /** 音频文件路径 */
-  audioPath: string;
   /** 结束场景文字 */
   ending: EndingConfig;
+}
+
+/* ========== Phase 1: 存档系统类型 ========== */
+
+/** 图片存档记录（对应本地 images.json） */
+export interface ArchiveItem {
+  id: number;
+  storage_path: string;
+  title: string;
+  author: string;
+  date: string | null;
+  source: string | null;
+  description: string | null;
+  location: string | null;
+  mood: string | null;
+  quote: string | null;
+  uploaded_by: string | null;
+  created_at: string;
+}
+
+/** 回声（对应本地 echoes.json） */
+export interface Echo {
+  id: number;
+  image_id: number | null;
+  storage_path: string | null;
+  visitor_name: string;
+  content: string;
+  user_id: string | null;
+  parent_id: number | null;
+  created_at: string;
+  /** 点赞数（通过 JOIN echo_likes 聚合） */
+  like_count?: number;
+  /** 当前用户是否已点赞 */
+  liked_by_user?: boolean;
+  /** 子回复列表 */
+  replies?: Echo[];
+  /** 回声作者头像 URL（从 users.json 关联） */
+  avatar_url?: string | null;
+}
+
+/** 点赞记录 */
+export interface EchoLike {
+  id: number;
+  echo_id: number;
+  user_id: string;
+  created_at: string;
+}
+
+/** 收藏记录 */
+export interface Favorite {
+  id: number;
+  user_id: string;
+  storage_path: string;
+  created_at: string;
+}
+
+/** 本地用户（扁平结构） */
+export interface LocalUser {
+  id: string;
+  email: string;
+  username: string;
+  avatar_url: string | null;
+  created_at: string;
+}
+
+/** 用户画像 */
+export interface UserProfile {
+  username: string;
+  email: string;
+  user_id: string;
+  avatar_url: string | null;
+  created_at: string;
+  stats: {
+    echoes: number;
+    favorites: number;
+    uploads: number;
+  };
 }

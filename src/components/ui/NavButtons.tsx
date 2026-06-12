@@ -7,8 +7,7 @@
  *
  * 状态：
  * - Hero（scene=0）：无后退按钮，仅有前进按钮
- * - Scene 1~6：两个按钮都显示
- * - Ending（scene=7）：仅有后退按钮，无前进按钮
+ * - Scene 1~6：两个按钮都显示（无限循环）
  */
 
 "use client";
@@ -18,10 +17,10 @@ import { gsap } from "@/lib/gsap";
 import {
   useExperience,
   SCENE_HERO,
-  SCENE_ENDING,
 } from "@/components/experience/Experience";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { btnBaseStyle } from "@/lib/glassStyle";
 
 export function NavButtons() {
   const { currentScene, isTransitioning, goToNextScene, goToPrevScene } =
@@ -31,9 +30,8 @@ export function NavButtons() {
   const prefersReduced = useReducedMotion();
 
   const isHero = currentScene === SCENE_HERO;
-  const isEnding = currentScene === SCENE_ENDING;
   const showPrev = !isHero;
-  const showNext = !isEnding;
+  const showNext = !isHero; // 英雄页不显示前进（用 ENTER 按钮），其他场景始终显示
 
   // 按钮入场动画
   useEffect(() => {
@@ -60,13 +58,12 @@ export function NavButtons() {
     return () => ctx.revert();
   }, [currentScene, showPrev, showNext, prefersReduced]);
 
-  // Hover 音效（视觉反馈）
+  // Hover 效果
   const handleMouseEnter = (btn: HTMLButtonElement | null) => {
     if (!btn) return;
     gsap.to(btn, {
       scale: 1.15,
-      backgroundColor: "rgba(255,255,255,0.12)",
-      boxShadow: "0 0 20px rgba(255,255,255,0.15)",
+      opacity: 0.7,
       duration: 0.3,
       ease: "power2.out",
     });
@@ -76,8 +73,7 @@ export function NavButtons() {
     if (!btn) return;
     gsap.to(btn, {
       scale: 1,
-      backgroundColor: "rgba(255,255,255,0.04)",
-      boxShadow: "0 4px 16px rgba(0,0,0,0.2)",
+      opacity: 0.35,
       duration: 0.3,
       ease: "power2.out",
     });
@@ -98,18 +94,18 @@ export function NavButtons() {
           onClick={() => handleClick("prev")}
           onMouseEnter={() => handleMouseEnter(prevRef.current)}
           onMouseLeave={() => handleMouseLeave(prevRef.current)}
-          className="glass fixed left-4 md:left-8 top-1/2 -translate-y-1/2
+          className="fixed left-4 md:left-8 top-1/2 -translate-y-1/2
                      w-10 h-10 md:w-12 md:h-12 rounded-full
-                     flex items-center justify-center cursor-pointer
-                     transition-colors duration-300 select-none"
-          style={{ zIndex: 80 }}
+                     flex items-center justify-center cursor-pointer select-none"
+          style={{
+            ...btnBaseStyle,
+            zIndex: 80,
+            opacity: 0.35,
+            color: "rgba(255,255,255,0.55)",
+          }}
           aria-label="上一个场景"
         >
-          <ChevronLeft
-            size={20}
-            className="opacity-60"
-            strokeWidth={1.5}
-          />
+          <ChevronLeft size={20} strokeWidth={1.5} className="opacity-60" />
         </button>
       )}
 
@@ -120,18 +116,18 @@ export function NavButtons() {
           onClick={() => handleClick("next")}
           onMouseEnter={() => handleMouseEnter(nextRef.current)}
           onMouseLeave={() => handleMouseLeave(nextRef.current)}
-          className="glass fixed right-4 md:right-8 top-1/2 -translate-y-1/2
+          className="fixed right-4 md:right-8 top-1/2 -translate-y-1/2
                      w-10 h-10 md:w-12 md:h-12 rounded-full
-                     flex items-center justify-center cursor-pointer
-                     transition-colors duration-300 select-none"
-          style={{ zIndex: 80 }}
+                     flex items-center justify-center cursor-pointer select-none"
+          style={{
+            ...btnBaseStyle,
+            zIndex: 80,
+            opacity: 0.35,
+            color: "rgba(255,255,255,0.55)",
+          }}
           aria-label="下一个场景"
         >
-          <ChevronRight
-            size={20}
-            className="opacity-60"
-            strokeWidth={1.5}
-          />
+          <ChevronRight size={20} strokeWidth={1.5} className="opacity-60" />
         </button>
       )}
     </>

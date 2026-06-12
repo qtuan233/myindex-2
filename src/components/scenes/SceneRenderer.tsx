@@ -8,34 +8,23 @@
 
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { gsap } from "@/lib/gsap";
 import type { SceneConfig, FloatingSize, FloatingPosition } from "@/types/config";
 import { IMAGES } from "@/config";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { GlassPanel } from "@/components/effects/GlassPanel";
+import { FloatingImageCard } from "@/components/scenes/FloatingImageCard";
 import { allocImage, allocImages } from "@/lib/imageAllocator";
+import type { AuraPosition } from "@/hooks/usePointerAura";
 
 interface SceneRendererProps {
   config: SceneConfig;
+  onEnterArchive?: (imageSrc: string) => void;
+  /** Pointer Aura 位置引用（传递给浮动卡片） */
+  auraPosRef?: React.MutableRefObject<AuraPosition> | null;
 }
-
-/* ---- 浮动图片尺寸映射 ---- */
-const sizeMap: Record<FloatingSize, string> = {
-  small: "w-36 md:w-44",
-  medium: "w-52 md:w-64",
-  large: "w-72 md:w-96",
-};
-
-/* ---- 浮动图片位置类 ---- */
-const positionMap: Record<string, string> = {
-  "top-left": "top-20 left-6 md:left-12",
-  "top-right": "top-20 right-6 md:right-12",
-  "bottom-left": "bottom-28 left-6 md:left-12",
-  "bottom-right": "bottom-28 right-6 md:right-12",
-  center: "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
-};
 
 const ALL_POSITIONS: FloatingPosition[] = [
   "top-left", "top-right", "bottom-left", "bottom-right",
@@ -44,10 +33,32 @@ const ALL_POSITIONS: FloatingPosition[] = [
 const ALL_SIZES: FloatingSize[] = ["small", "medium"];
 
 /* ---- 主组件 ---- */
-export function SceneRenderer({ config }: SceneRendererProps) {
+export function SceneRenderer({ config, onEnterArchive, auraPosRef }: SceneRendererProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const quoteRef = useRef<HTMLParagraphElement>(null);
   const prefersReduced = useReducedMotion();
+
+  // 点击图片进入存档
+  const handleArchiveClick = useCallback(() => {
+    if (bgRef.current && onEnterArchive) {
+      onEnterArchive(bgRef.current);
+    }
+  }, [onEnterArchive]);
+
+  // 鼠标滚轮向下 → 进入存档
+  useEffect(() => {
+    if (!onEnterArchive) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const handler = (e: WheelEvent) => {
+      if (e.deltaY > 50 && bgRef.current) {
+        e.preventDefault();
+        onEnterArchive(bgRef.current);
+      }
+    };
+    el.addEventListener("wheel", handler, { passive: false });
+    return () => el.removeEventListener("wheel", handler);
+  }, [onEnterArchive]);
 
   // 从全局分配器取背景图（useRef 防 Strict Mode 重复调用）
   const bgRef = useRef("");
@@ -100,18 +111,43 @@ export function SceneRenderer({ config }: SceneRendererProps) {
       ref={containerRef}
       className="absolute inset-0 w-full h-full overflow-hidden"
     >
-      {/* 全屏背景图 */}
+      {/* 全屏背景图（点击进入存档） */}
       {bgRef.current && (
-        <div className="absolute inset-0 w-full h-full">
-          <Image
-            src={bgRef.current}
-            alt="场景背景"
-            fill
-            className="object-cover"
-            sizes="100vw"
-            quality={85}
-            priority
-          />
+        <div
+          className="absolute inset-0 w-full h-full cursor-pointer group"
+          onClick={handleArchiveClick}
+        >
+          {/* 用户上传的图片用原生 img（Next.js Image 无法优化运行时新增文件） */}
+          {bgRef.current.startsWith("/uploads/") ? (
+            <img
+              src={bgRef.current}
+              alt="场景背景"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <Image
+              src={bgRef.current}
+              alt="场景背景"
+              fill
+              className="object-cover"
+              sizes="100vw"
+              quality={85}
+              priority
+            />
+          )}
+          {/* 微弱的存档提示 */}
+          {onEnterArchive && (
+            <div className="absolute inset-0 flex items-center justify-center
+                           opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none">
+              <div className="glass px-5 py-2 rounded-full"
+                style={{ background: "rgba(0,0,0,0.4)" }}>
+                <span className="text-[10px] font-[200] tracking-[0.2em]"
+                  style={{ color: "rgba(255,255,255,0.5)" }}>
+                  查看存档
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -123,7 +159,7 @@ export function SceneRenderer({ config }: SceneRendererProps) {
       {/* 暗色渐变遮罩 */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20 pointer-events-none" />
 
-      {/* 浮动覆盖图 */}
+      {/* 浮动覆盖图（Steam 风格 3D 交互） */}
       {allFloatingImages.map((fi, i) => (
         <FloatingImageCard
           key={`${fi.src}-${i}`}
@@ -132,6 +168,7 @@ export function SceneRenderer({ config }: SceneRendererProps) {
           position={fi.position}
           size={fi.size ?? "medium"}
           delay={0.2 + i * 0.12}
+          auraPosRef={auraPosRef}
         />
       ))}
 
@@ -156,83 +193,9 @@ export function SceneRenderer({ config }: SceneRendererProps) {
         <GlassPanel
           text={config.glassPanel.text}
           position={config.glassPanel.position}
-          progress={0.5}
           isVisible={true}
         />
       )}
-    </div>
-  );
-}
-
-/* ---- 浮动图片卡片子组件 ---- */
-function FloatingImageCard({
-  src,
-  alt,
-  position,
-  size,
-  delay,
-}: {
-  src: string;
-  alt: string;
-  position: string;
-  size: FloatingSize;
-  delay: number;
-}) {
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!cardRef.current) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        cardRef.current,
-        { opacity: 0, y: 30, scale: 0.92 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 1.0,
-          delay,
-          ease: "power3.out",
-        }
-      );
-    });
-
-    return () => ctx.revert();
-  }, [delay]);
-
-  return (
-    <div
-      ref={cardRef}
-      className={`absolute z-10 ${positionMap[position] ?? "bottom-right"} pointer-events-none`}
-      style={{ opacity: 0 }}
-    >
-      <div
-        className={`${sizeMap[size]} aspect-[4/3] relative rounded-xl overflow-hidden`}
-        style={{
-          boxShadow:
-            "0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.08), inset 0 0 0 1px rgba(255,255,255,0.06)",
-        }}
-      >
-        <Image
-          src={src}
-          alt={alt}
-          fill
-          className="object-cover"
-          sizes={
-            size === "small" ? "180px" : size === "medium" ? "280px" : "380px"
-          }
-          quality={80}
-        />
-        {/* 玻璃反光 */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "linear-gradient(135deg, rgba(255,255,255,0.06) 0%, transparent 50%, rgba(0,0,0,0.1) 100%)",
-          }}
-        />
-      </div>
     </div>
   );
 }

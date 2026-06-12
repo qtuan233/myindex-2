@@ -70,24 +70,34 @@ export function ParticleField() {
     if (prefersReduced) return;
     if (!containerRef.current) return;
 
+    /* ---- WebGL 可用性检测 ---- */
+    const testCanvas = document.createElement("canvas");
+    const gl = testCanvas.getContext("webgl") || testCanvas.getContext("experimental-webgl");
+    if (!gl) {
+      console.warn("[ParticleField] WebGL 不可用，跳过粒子渲染");
+      return;
+    }
+
     /* ---- 场景初始化 ---- */
-    const scene = new Scene();
+    let renderer: WebGLRenderer | null = null;
+    try {
+      const scene = new Scene();
 
-    // 正交相机（无透视变形）
-    const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
-    camera.position.z = 5;
+      // 正交相机（无透视变形）
+      const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+      camera.position.z = 5;
 
-    // WebGL 渲染器
-    const renderer = new WebGLRenderer({
-      alpha: true,
-      antialias: false,
-      powerPreference: "high-performance",
-    } as WebGLRendererParameters);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setClearColor(0x000000, 0);
+      // WebGL 渲染器
+      renderer = new WebGLRenderer({
+        alpha: true,
+        antialias: false,
+        powerPreference: "high-performance",
+      } as WebGLRendererParameters);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setClearColor(0x000000, 0);
 
-    const container = containerRef.current;
-    container.appendChild(renderer.domElement);
+      const container = containerRef.current;
+      container.appendChild(renderer.domElement);
 
     /* ---- 粒子几何体 ---- */
     const geometry = new BufferGeometry();
@@ -142,6 +152,7 @@ export function ParticleField() {
 
     /* ---- 响应式处理 ---- */
     const handleResize = () => {
+      if (!renderer) return;
       const { innerWidth, innerHeight } = window;
       renderer.setSize(innerWidth, innerHeight);
 
@@ -193,7 +204,7 @@ export function ParticleField() {
       }
 
       geometry.attributes.position.needsUpdate = true;
-      renderer.render(scene, camera);
+      if (renderer) renderer.render(scene, camera);
     };
 
     animFrameId = requestAnimationFrame(animate);
@@ -202,14 +213,20 @@ export function ParticleField() {
     return () => {
       cancelAnimationFrame(animFrameId);
       window.removeEventListener("resize", handleResize);
-      renderer.dispose();
+      if (renderer) {
+        renderer.dispose();
+        if (container.contains(renderer.domElement)) {
+          container.removeChild(renderer.domElement);
+        }
+      }
       geometry.dispose();
       material.dispose();
       texture.dispose();
-      if (container.contains(renderer.domElement)) {
-        container.removeChild(renderer.domElement);
-      }
     };
+    } catch (err) {
+      console.warn("[ParticleField] Three.js 初始化失败:", err);
+      return () => {};
+    }
   }, [prefersReduced]);
 
   if (prefersReduced) return null;

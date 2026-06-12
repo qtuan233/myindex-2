@@ -16,10 +16,8 @@ export const SITE_CONFIG: SiteConfig = {
     other: [],
   },
 
-  audioPath: "/audio/ambient.mp3",
-
   ending: {
-    line1: "Thank You For Visiting",
-    line2: "See You Again",
+    line1: "感谢到访",
+    line2: "后会有期",
   },
 };

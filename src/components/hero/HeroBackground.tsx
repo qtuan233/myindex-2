@@ -49,15 +49,24 @@ export function HeroBackground() {
         willChange: "transform",
       }}
     >
-      <Image
-        src={imageSrc || "/images/hero.jpg"}
-        alt="Hero 背景"
-        fill
-        className="object-cover"
-        priority
-        sizes="100vw"
-        quality={90}
-      />
+      {/* 用户上传的图片用原生 img */}
+      {imageSrc.startsWith("/uploads/") ? (
+        <img
+          src={imageSrc}
+          alt="Hero 背景"
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <Image
+          src={imageSrc || "/images/hero.jpg"}
+          alt="Hero 背景"
+          fill
+          className="object-cover"
+          priority
+          sizes="100vw"
+          quality={90}
+        />
+      )}
 
       {/* 微妙的暗色叠加层 */}
       <div className="absolute inset-0 bg-black/25" />

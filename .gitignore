@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local data (contains user info, password hashes)
+/data/
+
+# user uploaded files
+/public/uploads/
+
+# test
+/public/test.html
